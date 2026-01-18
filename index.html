@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); min-height: 100vh; display: flex; justify-content: center; align-items: center; margin: 0; padding: 15px; }
+        .container { background: white; padding: 25px; border-radius: 15px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .profile-img { width: 70px; height: 70px; border-radius: 50%; border: 3px solid #6366f1; margin-bottom: 10px; }
+        input { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #6366f1; color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        #qr-image { margin-top: 20px; width: 200px; display: none; }
+        .history { margin-top: 20px; text-align: left; border-top: 1px solid #eee; padding-top: 10px; }
+        .history-item { display: flex; justify-content: space-between; background: #f9f9f9; padding: 8px; margin-bottom: 5px; border-radius: 5px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div onclick="setupProfile()">
+        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" id="p-img" class="profile-img">
+        <h3 id="p-name" style="margin:0">আপনার নাম</h3>
+        <small style="color:blue">এডিট প্রোফাইল</small>
+    </div>
+    
+    <input type="text" id="qr-input" placeholder="এখানে লিখুন...">
+    <button onclick="genQR()">QR জেনারেট করুন</button>
+    
+    <center><img src="" id="qr-image"></center>
+    <button id="dl-btn" style="display:none; background:#10b981; margin-top:10px" onclick="downloadQR()">ডাউনলোড করুন</button>
+
+    <div class="history">
+        <p><strong>ইতিহাস:</strong></p>
+        <div id="h-list"></div>
+    </div>
+</div>
+
+<script>
+    function setupProfile() {
+        let n = prompt("নাম:");
+        let p = prompt("ছবির লিঙ্ক:");
+        if(n) { localStorage.setItem('n', n); document.getElementById('p-name').innerText = n; }
+        if(p) { localStorage.setItem('p', p); document.getElementById('p-img').src = p; }
+    }
+
+    function genQR() {
+        let val = document.getElementById('qr-input').value;
+        if(!val) return alert("কিছু লিখুন!");
+        let url = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${val}`;
+        let img = document.getElementById('qr-image');
+        img.src = url;
+        img.style.display = "block";
+        document.getElementById('dl-btn').style.display = "block";
+        save(val, url);
+    }
+
+    function save(t, u) {
+        let h = JSON.parse(localStorage.getItem('h') || "[]");
+        h.unshift({t, u});
+        localStorage.setItem('h', JSON.stringify(h.slice(0,5)));
+        showH();
+    }
+
+    function showH() {
+        let h = JSON.parse(localStorage.getItem('h') || "[]");
+        document.getElementById('h-list').innerHTML = h.map(i => `<div class="history-item"><span>${i.t}</span> <i onclick="window.open('${i.u}')" class="fas fa-eye"></i></div>`).join('');
+    }
+
+    async function downloadQR() {
+        let img = document.getElementById('qr-image');
+        let res = await fetch(img.src);
+        let blob = await res.blob();
+        let a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'qr.png';
+        a.click();
+    }
+    
+    window.onload = () => {
+        showH();
+        if(localStorage.getItem('n')) document.getElementById('p-name').innerText = localStorage.getItem('n');
+        if(localStorage.getItem('p')) document.getElementById('p-img').src = localStorage.getItem('p');
+    };
+</script>
+</body>
+</html>
